@@ -1,0 +1,25 @@
+"""Review aid. Run before pushing. CI checks the tracked snapshot again."""
+import re
+import subprocess
+from pathlib import Path
+
+ALLOW = set("""
+.gitignore CONTRIBUTING.md LICENSE README.md SECURITY.md docs/RESEARCH.md
+frozen_probes.py AGENTS.md publication.py research_guard.py tests/test_guard.py
+.github/workflows/offline.yml
+""".split())
+SUSPECT = re.compile(
+    r"(?i)-----BEGIN [^-]*PRIVATE KEY|gh[pousr]_[\w]{20,}|github_pat_[\w]{10,}|"
+    r"AKIA[A-Z0-9]{16}|discord\S+/api/webhooks/\w+|[\w.+-]+@[\w.-]+\.\w+|"
+    r"\b(?:\d{1,3}\.){3}\d{1,3}\b|[a-z]:[\\/]Users[\\/]|/home/[a-z0-9]|"
+    r"(?:password|token|cookie|secret|api[_-]?key)\s*[:=]\s*\S{5,}"
+)
+if __name__ == "__main__":
+    files = set(subprocess.check_output(["git","ls-files","-z"]).decode().split("\0")[:-1])
+    if files != ALLOW:
+        raise SystemExit("file set requires review")
+    for name in files:
+        p = Path(name)
+        if p.resolve() != Path.cwd()/p or p.stat().st_size > 100000 or SUSPECT.search(p.read_text("utf8")):
+            raise SystemExit("manual security review required")
+    print("Allowlist and pattern checks passed. Manual review required.")

@@ -221,3 +221,18 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Private research artifacts
+.env
+.env.*
+*.pem
+*.key
+*.sqlite*
+*.db
+*.zip
+*.log
+*.csv
+private/
+backups/
+secrets/
+credentials*

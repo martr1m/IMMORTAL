@@ -8,6 +8,8 @@ ALLOW = set("""
 frozen_probes.py AGENTS.md publication.py research_guard.py tests/test_guard.py
 .github/workflows/offline.yml
 momentum.py calendar_null.py synthetic.py tests/test_momentum.py docs/REPLAY.md
+capture.py market.py news.py paper.py docs/PAPER.md
+tests/test_capture.py tests/test_market.py tests/test_news.py tests/test_paper.py
 """.split())
 SUSPECT = re.compile(
     r"(?i)-----BEGIN [^-]*PRIVATE KEY|gh[pousr]_[\w]{20,}|github_pat_[\w]{10,}|"

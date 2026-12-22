@@ -7,6 +7,7 @@ ALLOW = set("""
 .gitignore CONTRIBUTING.md LICENSE README.md SECURITY.md docs/RESEARCH.md
 frozen_probes.py AGENTS.md publication.py research_guard.py tests/test_guard.py
 .github/workflows/offline.yml
+momentum.py calendar_null.py synthetic.py tests/test_momentum.py docs/REPLAY.md
 """.split())
 SUSPECT = re.compile(
     r"(?i)-----BEGIN [^-]*PRIVATE KEY|gh[pousr]_[\w]{20,}|github_pat_[\w]{10,}|"

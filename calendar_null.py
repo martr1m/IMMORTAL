@@ -50,13 +50,20 @@ def collect(groups):
     raise ValueError("incomplete control population")
 
 
-def controls(rows, slots, symbol, bp, family):
+def controls(data, slots, symbol, bp, family, *, own_only=False):
     from momentum import OFFSET, eligible, exit_bar, require
     require(symbol in ("BTC", "ETH") and type(bp) in (int, float) and 0 <= bp < 10000, "market or cost")
     require(all(type(i) is int for i in slots) and all(b-a >= 8 for a,b in zip(slots,slots[1:])),
             "overlapping observation dates")
     require(type(family) is int and family >= 1, "family size")
-    pool = [i for i in range(OFFSET,len(rows)-7) if eligible(rows,i)]
+    from momentum import schedule, SYMBOLS
+    require(isinstance(data,dict) and all(s in data for s in SYMBOLS),"both markets required")
+    rows=data[symbol]
+    require(len(data["BTC"])==len(data["ETH"]) and
+            all(a[0]==b[0] for a,b in zip(data["BTC"],data["ETH"])), "misaligned dates")
+    require(list(slots)==schedule(data),"observed calendar mismatch")
+    conditions=(symbol,) if own_only else SYMBOLS
+    pool = [i for i in range(OFFSET,len(rows)-7) if all(eligible(data[s],i) for s in conditions)]
     years = {i:datetime.fromtimestamp(rows[i][0],timezone.utc).year for i in pool}
     require(len(slots) >= 100 and set(slots) <= set(pool), "ineligible observed dates")
     groups = []
@@ -78,6 +85,6 @@ def controls(rows, slots, symbol, bp, family):
     values = [score(s) for s in samples]
     wins = validate_controls(observed,samples,values,set(pool),len(slots),8)
     p = (5001-wins)/5001
-    return dict(trials=len(values), beaten=wins, ties=values.count(observed),
+    return dict(condition="own trend only" if own_only else "joint trend timing",trials=len(values), beaten=wins, ties=values.count(observed),
                 median_pct=median(values), mc_tail=p, family=family,
                 bonferroni_sensitivity=min(1.,family*p))

@@ -13,7 +13,7 @@ STOP_EXTRA=D(".01")
 LOT=D(".00000001")
 TTL=30000
 LATENCY=1000
-CONFIG="diagnostic-v1:90/5/100:2/8"
+CONFIG="diagnostic-v2:90/5/100:2/8"
 
 
 def require(ok,msg):
@@ -68,7 +68,7 @@ def latest(db,source,t,age):
     return item[2]
 
 
-def quote(db,t):
+def quote(db,t,*,strict_levels=True):
     fid=latest(db,"kraken_book",t,TTL)
     row=db.execute("""SELECT received,body,hash FROM events WHERE source='kraken_book'
                        AND available<? AND received<? AND fetch_id=? ORDER BY id DESC LIMIT 1""",(t,t,fid)).fetchone()
@@ -78,8 +78,11 @@ def quote(db,t):
     bid,bsize=map(D,book["bids"][0])
     ask,asize=map(D,book["asks"][0])
     for side in ("bid","ask"):
-        require(0<=row[0]-book[side+"_updated_ms"]<=TTL,"stale level")
-        require(t-book[side+"_updated_ms"]<=TTL,"expired level")
+        require(0 < book[side+"_updated_ms"] <= row[0],"future level")
+        if strict_levels:
+            require(t-book[side+"_updated_ms"]<=TTL,"expired level")
+    started=db.execute("SELECT started FROM fetch WHERE id=?",(fid,)).fetchone()[0]
+    require(0 <= started <= row[0] and t-started<=TTL,"stale request")
     require(ask>bid>0 and bsize>0 and asize>0,"invalid book")
     return row[0],bid,ask,bsize,asize
 
@@ -119,7 +122,7 @@ def risk(s,equity,day):
 
 def decide(db,s,t,detail):
     day=t//DAY
-    ts,bid,ask,bsize,asize=quote(db,t)
+    ts,bid,ask,bsize,asize=quote(db,t,strict_levels=False)
     detail.update(quote_received=ts,bid=str(bid),ask=str(ask),spread=str(ask-bid))
     cash,qty=D(s["cash"]),D(s["qty"])
     equity=cash+qty*bid*(1-FEE-SLIP)
@@ -179,15 +182,69 @@ def decide(db,s,t,detail):
     return "intent "+reason
 
 
+
+def needs_exit(state):
+    return D(state["qty"])>0 and not state.get("killed") and not state.get("blocked")
+
+
+def resting_stop(entry, low, opening):
+    """Offline scenario only. Trigger-level proxy, or worse reopening gap."""
+    require(all(x.is_finite() and x>0 for x in (entry,low,opening)) and low<=opening,"bar")
+    trigger=entry*D(".92")
+    return min(opening,trigger) if low<=trigger else None
+
+
+def protect(db,s,t,detail):
+    """Reduce-only after a risk or feed halt. No backdated sales."""
+    ts,bid,_,size,_=quote(db,t,strict_levels=False)
+    qty=D(s["qty"])
+    detail.update(quote_received=ts,bid=str(bid))
+    require(qty>0 and D(s["basis"])>0,"bad basis")
+    s["last_equity"]=str(D(s["cash"])+qty*bid*(1-FEE-SLIP))
+    if bid<=D(s["basis"])*D(".92"):
+        s["closing"]="stop"
+    elif not s["closing"] and (t//DAY>=s["exit_day"] or s["halt"] in
+            ("daily halt","drawdown halt","position limit")):
+        s["closing"]="risk"
+    if not s["closing"]:
+        return "halted entry, monitoring exit"
+    if "reduce_at" not in s:
+        s["reduce_at"]=t
+        return "protective intent"
+    if ts<s["reduce_at"]+LATENCY:
+        return "await protective quote"
+    q,price,fee,status=execution("sell",qty,bid,size,s["closing"]=="stop")
+    s["cash"]=str(D(s["cash"])+q*price-fee)
+    left=qty-q
+    s["qty"]=str(left) if left else "0"
+    s["last_equity"]=str(D(s["cash"])+left*bid*(1-FEE-SLIP))
+    if left:
+        s["reduce_at"]=t
+    else:
+        s.pop("reduce_at")
+        s.update(closing="",basis="0")
+    detail.update(fill=str(q),price=str(price),fee=str(fee),status=status)
+    return "protective "+status
+
+
 def tick(db,stamp,kill=False):
     with db:
         db.execute("BEGIN IMMEDIATE")
         s,n,prev=recover(db)
         require(stamp>s["last"],"duplicate or reversed clock")
         detail={}
-        if kill or s["halt"]:
-            s["halt"]=s["halt"] or "kill switch"
+        if kill:
+            s["killed"]=True
+            s["halt"]="kill switch"
+        if s["halt"]:
             reason=s["halt"]
+            if needs_exit(s):
+                try:
+                    reason=protect(db,s,stamp,detail)
+                except ValueError as exc:
+                    reason="exit unavailable: "+str(exc)
+                    if str(exc) in ("book hash","bad basis"):
+                        s["blocked"]=True
         else:
             try:
                 require(not s["last"] or stamp-s["last"]<=TTL,"monitor gap")
@@ -195,6 +252,13 @@ def tick(db,stamp,kill=False):
             except (ValueError,KeyError,ArithmeticError,TypeError,IndexError) as exc:
                 s["halt"]=str(exc) if type(exc) is ValueError else "invalid evidence"
                 reason=s["halt"]
+                if reason in ("invalid evidence","book hash","insufficient funds"):
+                    s["blocked"]=True
+                if needs_exit(s) and reason in ("monitor gap","daily halt","drawdown halt","position limit"):
+                    try:
+                        protect(db,s,stamp,detail)
+                    except ValueError as missing:
+                        detail["exit_unavailable"]=str(missing)
         if s["halt"]:
             detail["cancelled"]=s["pending"]
             detail["residual_btc"]=s["qty"]
@@ -204,9 +268,18 @@ def tick(db,stamp,kill=False):
         return append(db,stamp,reason,s,detail,n,prev)
 
 
+def offline_stop(entry, low, opening, qty, size):
+    """Scenario for the first missed triggering bar, never book as a real fill."""
+    px=resting_stop(entry,low,opening)
+    return None if px is None else execution("sell",qty,px,size,True)
+
+
 def cycle(db,killfile):
     if not killfile.exists():
-        for source in ("btc_daily","eth_daily","kraken_book"):
+        state,_,_=recover(db)
+        due=cap.now()%DAY<60000 and not state["halt"] and not D(state["qty"]) and not state["pending"]
+        sources=("btc_daily","eth_daily","kraken_book") if due else ("kraken_book",)
+        for source in sources:
             if killfile.exists(): break
             cap.collect(db,source)
             time.sleep(2.05)
@@ -217,17 +290,17 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("database",type=Path)
     p.add_argument("--init",action="store_true")
-    p.add_argument("--cycles",type=int,default=0)
+    p.add_argument("--cycles",type=int,default=0,help="bounded polls, e.g. 60000 covers seven days")
     args=p.parse_args()
-    require(0<=args.cycles<=1000,"cycle limit")
+    require(0<=args.cycles<=86400,"cycle limit")
     db=cap.connect(args.database)
     if args.init: initialize(db)
     cap.verify(db)
     current,_,_=recover(db)
     print(cap.encode(dict(mode="DIAGNOSTIC ONLY",state=current)))
     for i in range(args.cycles):
-        if current["halt"]: break
-        if i: time.sleep(8)
+        if current["halt"] and not needs_exit(current): break
+        if i: time.sleep(12.1)
         record=cycle(db,args.database.with_suffix(".STOP"))
         current=record["state"]
         print(cap.encode(record),flush=True)

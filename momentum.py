@@ -127,7 +127,7 @@ def bills(fixings):
     return 100*(factor-1)
 
 
-def replay(raw, bp, *, with_controls=False, family=20):
+def replay(raw, bp, *, with_controls=False, family=20, legacy_own=False):
     data = {s: normalize(raw[s]) for s in SYMBOLS}
     slots = schedule(data)
     require(len(slots) >= 100, "count blocked before performance")
@@ -136,7 +136,7 @@ def replay(raw, bp, *, with_controls=False, family=20):
         output[s] = book(data[s], slots, bp)
         if with_controls:
             from calendar_null import controls
-            output[s]["controls"] = controls(data[s], slots, s, bp, family)
+            output[s]["controls"] = controls(data, slots, s, bp, family, own_only=legacy_own)
     return output
 
 
@@ -151,8 +151,9 @@ if __name__ == "__main__":
     parser.add_argument("input", type=Path)
     parser.add_argument("--bp", type=float, required=True)
     parser.add_argument("--controls", action="store_true")
+    parser.add_argument("--legacy-own",action="store_true")
     parser.add_argument("--family", type=int, default=20)
     args = parser.parse_args()
     raw = json.loads(args.input.read_bytes(), object_pairs_hook=unique_keys)
-    print(json.dumps(replay(raw, args.bp, with_controls=args.controls, family=args.family),
+    print(json.dumps(replay(raw, args.bp, with_controls=args.controls or args.legacy_own, family=args.family, legacy_own=args.legacy_own),
                      allow_nan=False))

@@ -11,7 +11,10 @@ momentum.py calendar_null.py synthetic.py tests/test_momentum.py docs/REPLAY.md
 books.py tests/test_books.py audit_run.py stress.py tests/test_audit.py docs/AUDIT.md
 watch.py depth.py tests/test_watch.py docs/SOAK.md
 capture.py market.py news.py paper.py docs/PAPER.md
-tests/test_capture.py tests/test_market.py tests/test_news.py tests/test_paper.py
+archive/dec22/watch.py archive/dec22/paper.py archive/dec22/capture.py
+archive/dec22/market.py archive/dec22/news.py archive/dec22/trial.py
+archive/dec22/guard.py archive/dec22/audit_run.py .gitattributes
+tests/test_audit_findings.py tests/test_review.py tests/test_capture.py tests/test_market.py tests/test_news.py tests/test_paper.py
 """.split())
 SUSPECT = re.compile(
     r"(?i)-----BEGIN [^-]*PRIVATE KEY|gh[pousr]_[\w]{20,}|github_pat_[\w]{10,}|"

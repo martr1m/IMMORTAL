@@ -66,7 +66,8 @@ def reserve(db, source, stamp, period):
         row = db.execute("SELECT next FROM poll WHERE source=?", (source,)).fetchone()
         if row and stamp < row[0]:
             return False
-        if row and stamp-row[0] > period*1000:
+        if row and not source.startswith("host:") and stamp-row[0] > (
+                30000-period*1000 if source=="kraken_book" else period*1000):
             issue(db,source,stamp,"poll_gap_ms",stamp-row[0])
         db.execute("INSERT OR REPLACE INTO poll VALUES(?,?)",(source,stamp+period*1000))
     return True
@@ -104,7 +105,7 @@ def ingest(db,source,url,started,received,raw,parser,clock=now):
         if status != "ok":
             issue(db,source,received,status)
             return status
-        if received-started > 5000:
+        if received-started > (30000 if source=="kraken_book" else 5000):
             issue(db,source,received,"transport_ms",received-started)
         if source in ("candles","trades","kraken_candles","kraken_trades","btc_daily","eth_daily"):
             step = 86400000 if source.endswith("_daily") else 900000 if source.endswith("candles") else 1

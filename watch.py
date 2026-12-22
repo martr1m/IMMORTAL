@@ -25,7 +25,7 @@ def pulse(db, slot, stamp, stop=False):
         try:
             p.require(not stop, "STOP")
             p.require(not slot or stamp-state["last"] <= p.TTL, "monitor gap")
-            received, bid, ask, _, _ = p.quote(db, stamp)
+            received, bid, ask, _, _ = p.quote(db, stamp, strict_levels=True)
             fid = p.latest(db, "kraken_book", stamp, p.TTL)
             h, raw, body, arrival, available = db.execute("""
                 SELECT f.hash,r.data,e.body,e.received,e.available FROM fetch f

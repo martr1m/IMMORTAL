@@ -3,7 +3,10 @@
 Reproducible quantitative research and paper-trading infrastructure.
 
 ## Status
-Offline research only. No profitable trading edge has been established.
+Paper research only. No profitable trading edge has been established.
+
+See the [public feed recorder and diagnostic-only simulator](docs/PAPER.md).
+External access is opt-in. Tests use fictional data.
 
 Run the [daily momentum simulator and matched control audit](docs/REPLAY.md)
 with synthetic fixtures or your own authorized daily inputs. The historical

@@ -8,6 +8,7 @@ ALLOW = set("""
 frozen_probes.py AGENTS.md publication.py research_guard.py tests/test_guard.py
 .github/workflows/offline.yml
 momentum.py calendar_null.py synthetic.py tests/test_momentum.py docs/REPLAY.md
+watch.py depth.py tests/test_watch.py docs/SOAK.md
 capture.py market.py news.py paper.py docs/PAPER.md
 tests/test_capture.py tests/test_market.py tests/test_news.py tests/test_paper.py
 """.split())

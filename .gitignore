@@ -236,3 +236,9 @@ private/
 backups/
 secrets/
 credentials*
+
+events.jsonl
+health.html
+page.tmp
+STOP
+*.db-*

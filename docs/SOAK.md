@@ -1,0 +1,9 @@
+# Paper operations rehearsal
+
+This component samples the public Kraken BTC book only. No strategy, order transport or execution decision. It cannot certify two venues. Verify host access, rights, freshness, synchronized clock, awake AC power and disk independently before invoking python -B watch.py --kraken-component NEW_PRIVATE_DIRECTORY outside version control. Never point it at an existing journal. No service is installed. The parent must stay running. STOP in that directory terminates monitoring. A halt requires investigation and a new run. Never splice sessions.
+
+The parent schedules 17,280 slots at 15 seconds over 72 hours. A failed slot ends this component conservatively. It restarts a crashed worker at most three times across the run within a 14-second slot deadline. Feed and integrity errors stop immediately. A retry after a reserved poll can encounter cooldown and halt. The journal is checked on every slot and a committed slot can be acknowledged again without repeating it. Replacing a whole journal with a consistent alternate history is outside this protection. Poll health.html locally and check the UTC timestamp yourself if the parent exits. The page is a snapshot. The JSON lines and journal are private. Verify final duration, gaps and restarts separately. No signed external clock or watchdog for the parent is provided.
+
+Offline depth.estimate takes positive sorted aggregated levels in BTC and USD per BTC. Sizes refer to midpoint notional on each side independently. Friction includes half-spread and walking displayed depth once. Null means insufficient levels. Fees, delay, queue changes, rounding, minimum orders and execution probability are excluded. This is no promise of a fill.
+
+Run python -B -m unittest discover -s tests -p test_watch.py from the project root. The crash drill terminates only its own synthetic child. No network changes or external requests are made by the drills.

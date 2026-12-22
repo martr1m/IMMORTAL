@@ -1,0 +1,11 @@
+# Unattended monitoring safeguards
+
+Read SOAK.md first. This change adds an independent schedule check to the single-source component. Full acceptance still requires separate preflight, independent evidence of clock synchronization and power continuity, and two permitted external books. Do not certify a real interval from synthetic data.
+
+Run python -B stress.py for an accelerated temporary 17,280-slot database and schedule. This creates synthetic evidence directly. It does not exercise 17,280 worker launches, real networking, sleep handling or wall-clock uptime. Run python -B audit_run.py PRIVATE_RUN_DIRECTORY after the component ends. It opens the database read-only, checks elapsed and UTC coverage, gaps, acknowledgements, chain, raw bytes and quote ages. It shares the source parser. No signature or independent time authority is provided. Preserve the directory privately. The audit rejects any missing slot for this component. It never awards multi-venue acceptance.
+
+Recovery uses a committed poll boundary. A single completed fetch within the interrupted slot may be used to finish the slot after validation. Missing or ambiguous results halt without repolling. HALTED marks a caught supervisor failure. An externally killed supervisor cannot set that file. A stale page or incomplete audit must be treated as a failed attempt. Do not delete flags or resume old directories. If the page stays open it warns after 30 seconds without updates. Parent restart, independent watchdog and OS sleep detection remain outside this component.
+
+books.analyze handles normalized inputs from fixed BTC/USD request contexts only. No network connections. Validate instrument, market, permissions, timestamps, continuity and completeness separately. All results are ineligible for decisions. The 25 bp bid aggregate is unknown if the last level does not extend below the cutoff. Displayed liquidity may disappear. Fees and transferability remain unverified. No redistribution of vendor data.
+
+The diagnostic simulator now rejects expired exchange levels at decision time in addition to checking receipt freshness. This affects future simulation safety only. Do not rerun or reinterpret archived strategy results.

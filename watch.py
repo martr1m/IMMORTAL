@@ -43,7 +43,35 @@ def pulse(db, slot, stamp, stop=False):
         return p.append(db, stamp, state["halt"] or "flat heartbeat", state, detail, n, prev)
 
 
+def request_slot(db, slot):
+    # A durable high-water mark binds a completed GET to this worker slot.
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("CREATE TABLE IF NOT EXISTS request_slot(slot INTEGER PRIMARY KEY,base INTEGER,started INTEGER)")
+        height = db.execute("SELECT coalesce(max(id),0) FROM fetch").fetchone()[0]
+        prior = db.execute("SELECT base,started FROM request_slot WHERE slot=?", (slot,)).fetchone()
+        if prior is None:
+            db.execute("INSERT INTO request_slot VALUES(?,?,?)", (slot,height,c.now()))
+        else:
+            base, started = prior
+            rows = db.execute("SELECT source,status,started,received FROM fetch WHERE id>?",(base,)).fetchall()
+            p.require(len(rows)==1 and rows[0][:2]==("kraken_book","ok")
+                      and started <= rows[0][2] <= rows[0][3] <= c.now()
+                      and c.now()-started < STEP*1000, "ambiguous interrupted poll")
+            return
+    status = c.collect(db, "kraken_book")
+    p.require(status == "ok", "feed "+status)
+
+
+def tail_ok(elapsed, prior, elapsed_ms, prior_ms):
+    duration = SLOTS*STEP
+    p.require(duration <= elapsed <= duration+1 and 0 < elapsed-prior <= 30
+              and duration*1000 <= elapsed_ms <= duration*1000+1000
+              and 0 < elapsed_ms-prior_ms <= 30000, "final coverage")
+
+
 def worker(root, slot):
+    p.require(not (root/"HALTED").exists(), "terminal latch")
     path = root/"run.db"
     p.require(path.is_file(), "missing journal")
     db = c.connect(path)
@@ -57,8 +85,7 @@ def worker(root, slot):
         p.require(n == slot+1 and not state["halt"], "halt or rollback")
         stop = root/"STOP"
         if not stop.exists():
-            status = c.collect(db, "kraken_book")
-            p.require(status == "ok", "feed "+status)
+            request_slot(db, slot)
             time.sleep(.01)
         return pulse(db, slot, c.now(), stop.exists())
     finally:
@@ -104,10 +131,18 @@ def run(root):
         with (root/"events.jsonl").open("a", encoding="utf8") as f:
             print(c.encode(data), file=f, flush=True)
         temp = root/"page.tmp"
-        temp.write_text('<meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="15">'
-                        '<style>body{background:#10080b;color:white;font:18px system-ui}pre{white-space:pre-wrap}</style>'
-                        '<h1>Diagnostic only / Kraken</h1>Snapshot expires after 30 seconds<pre>'+
-                        escape(json.dumps(dict(data, errors=errors), indent=2))+'</pre>', encoding="utf8")
+        temp.write_text('<meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="15">'
+                        '<style>body{background:#10070b;color:#fff;font:18px system-ui;margin:6vw}'
+                        'b{color:#ff8696}pre{white-space:pre-wrap}h1{font-size:clamp(26px,5vw,50px)}</style>'
+                        '<b>IMMORTAL / KRAKEN / DIAGNOSTIC ONLY</b><h1 id="age">Unverified snapshot</h1>'
+                        '<p>'+str(good)+' of '+str(SLOTS)+' slots / '+str(3-retries)+' restarts</p>'
+                        '<p>Last receipt UTC '+(datetime.fromtimestamp(last/1000,timezone.utc).isoformat()
+                        if last else "unknown")+'</p><pre>'+
+                        escape(json.dumps(dict(data, errors=errors), indent=2))+'</pre>'
+                        '<script>function refresh(){const age=Date.now()-'+str(c.now())+
+                        ';document.getElementById("age").textContent=age<0?"CLOCK ERROR":'
+                        'age>30000?"STALE / check process":"Updated "+Math.floor(age/1000)+" s ago"}'
+                        'refresh();setInterval(refresh,1000)</script>', encoding="utf8")
         temp.replace(root/"health.html")
 
     try:
@@ -116,6 +151,7 @@ def run(root):
         p.initialize(db)
         db.close()
         prior = start
+        prior_ms = 0
         for slot in range(SLOTS+1):
             due = start+slot*STEP
             while time.monotonic() < due:
@@ -125,7 +161,7 @@ def run(root):
             elapsed = time.monotonic()-start
             p.require(abs(c.now()-utc-1000*elapsed) <= 1000, "clock discontinuity")
             if slot == SLOTS:
-                p.require(c.now()-utc >= SLOTS*STEP*1000, "short UTC interval")
+                tail_ok(elapsed,prior-start,c.now()-utc,prior_ms)
                 break
             cmd = [sys.executable, "-B", str(Path(__file__).resolve()), "_worker", str(root), str(slot)]
             body, retries = supervise(cmd, log, retries, due+14)
@@ -136,10 +172,12 @@ def run(root):
             p.require(current-due < STEP and current-prior <= 30 and 0 < c.now()-last <= p.TTL,
                       "late heartbeat")
             prior = current
+            prior_ms = c.now()-utc
             good += 1
             log("fresh")
         log("Kraken component ended, independent audit required")
     except BaseException as exc:
+        (root/"HALTED").touch()
         log("HALT "+str(exc))
         raise
 

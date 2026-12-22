@@ -79,6 +79,7 @@ def quote(db,t):
     ask,asize=map(D,book["asks"][0])
     for side in ("bid","ask"):
         require(0<=row[0]-book[side+"_updated_ms"]<=TTL,"stale level")
+        require(t-book[side+"_updated_ms"]<=TTL,"expired level")
     require(ask>bid>0 and bsize>0 and asize>0,"invalid book")
     return row[0],bid,ask,bsize,asize
 

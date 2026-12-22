@@ -3,7 +3,12 @@
 Reproducible quantitative research and paper-trading infrastructure.
 
 ## Status
-Early-stage research project. Existing research implementation is pending review and public import. No profitable trading edge has been established. Paper trading only.
+Offline research only. No profitable trading edge has been established.
+
+Run the [daily momentum simulator and matched control audit](docs/REPLAY.md)
+with synthetic fixtures or your own authorized daily inputs. The historical
+`frozen_probes.py` is a stub retained for regression tests. It accepts missing
+bars and can produce misleading rankings. Never use it for evaluation.
 
 ## Goals
 - Reproducible strategy experiments and independent verification.

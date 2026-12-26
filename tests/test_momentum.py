@@ -54,8 +54,12 @@ class ReplayTests(unittest.TestCase):
             m.book(data["BTC"], list(range(100)), 15)
         with self.assertRaises(ValueError):
             m.replay(data, -1)
+        from unittest.mock import patch
+        with patch.object(m, "schedule", return_value=list(range(99))):
+            with self.assertRaisesRegex(ValueError, "count blocked before performance"):
+                m.replay(data, 15)
         data["ETH"] = [[r[0],1,1,1,1,1] for r in data["ETH"]]
-        with self.assertRaisesRegex(ValueError, "count"):
+        with self.assertRaisesRegex(ValueError, "synthetic fixture only"):
             m.replay(data, 15)
 
     def test_synthetic_replay(self):

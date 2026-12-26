@@ -1,5 +1,8 @@
 # Offline momentum replay
 
+The replay function and CLI accept only the exact bundled synthetic fixture.
+Unclocked external inputs are blocked before counting or scoring. See HISTORICAL.md.
+
 Python 3.12 standard library. Run from the project root in a fresh directory using a new filename for each output.
 
 ```sh

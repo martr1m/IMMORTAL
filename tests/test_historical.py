@@ -94,3 +94,65 @@ class Historical(unittest.TestCase):
         self.rows[0][-1] *= 1000
         with self.assertRaises(ValueError):
             self.run_panel()
+
+
+class DecisionClock(unittest.TestCase):
+    def setUp(self):
+        from datetime import datetime, timezone
+        days = range(h.START, h.END, h.DAY)
+        self.rows = {(v, p): [[v, p, t, 1, 4, 2, 3, 10, t+h.DAY+2] for t in days]
+                     for v in h.VENUES for p in h.PRODUCTS}
+        self.rates = []
+        for t in days:
+            d = datetime.fromtimestamp(t, timezone.utc).date()
+            if d.weekday() < 5:
+                self.rates.append(["DGS3MO", d.isoformat(), 3, t+3600, t+3601])
+        self.rows["DGS3MO"] = self.rates
+
+    def check(self):
+        cal = [x[1] for x in self.rates]
+        from unittest.mock import patch
+        # Isolate timestamp tests from the fixed external calendar.
+        with patch.object(h, "CALENDAR_PIN", h.digest(cal)):
+            return h.audit_decisions(self.rows, {k: h.digest(v) for k,v in self.rows.items()},
+                                     cal, h.digest(cal), as_of=h.END+h.DAY)
+
+    def test_self_signed_weekly_calendar(self):
+        self.rows["DGS3MO"] = self.rates[::5]
+        cal = [r[1] for r in self.rows["DGS3MO"]]
+        with self.assertRaisesRegex(ValueError, "unapproved fixing calendar"):
+            h.audit_decisions(self.rows, {k: h.digest(v) for k,v in self.rows.items()},
+                              cal, h.digest(cal), as_of=h.END+h.DAY)
+
+    def test_daily_clock(self):
+        self.assertEqual(self.check()["kraken","BTC-USD"],1502)
+
+    def test_late_candle(self):
+        self.rows["kraken","ETH-USD"][(h.FIRST-h.START)//h.DAY-2][-1] = h.FIRST
+        with self.assertRaisesRegex(ValueError, "late candle"):
+            self.check()
+
+    def test_no_fallback_to_older_release(self):
+        last = max(i for i,r in enumerate(self.rates) if r[3]<h.FIRST)
+        self.rates[last][-1] = h.FIRST
+        with self.assertRaisesRegex(ValueError, "delayed release"):
+            self.check()
+
+    def test_retrospective_capture(self):
+        for row in self.rates:
+            row[-1] = h.END
+        with self.assertRaisesRegex(ValueError, "delayed release"):
+            self.check()
+
+    def test_sparse_series(self):
+        del self.rates[1:]
+        with self.assertRaisesRegex(ValueError, "stale"):
+            self.check()
+
+    def test_no_plain_replay(self):
+        from momentum import replay
+        from synthetic import fixture
+        raw = fixture()
+        raw["BTC"][0][-1] = 2
+        with self.assertRaisesRegex(ValueError, "synthetic fixture only"):
+            replay(raw,15)

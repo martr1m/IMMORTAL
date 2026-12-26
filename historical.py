@@ -3,7 +3,7 @@ from datetime import date, datetime, timezone
 from hashlib import sha256
 import json
 from math import isfinite
-from momentum import normalize, require, START, END, DAY
+from momentum import normalize, require, START, FIRST, END, DAY
 
 VENUES = ("coinbase", "kraken")
 PRODUCTS = ("BTC-USD", "ETH-USD")
@@ -66,3 +66,36 @@ def panel(sources, pins, calendar, calendar_hash, *, as_of, start=START, end=END
     result["DGS3MO"] = len(rates(sources["DGS3MO"], pins["DGS3MO"], calendar,
                                   as_of=as_of, start=start, end=end))
     return result
+
+# SHA256 of compact JSON sorted ISO dates with published Treasury 3 Mo par
+# yields, cross-checked with nonblank DGS3MO for [START, END). Dates only.
+CALENDAR_PIN = "6a37614358b11fd119de6120dfbaafab5c08bfbd4fcf31544845f131a1c9ae1b"
+
+
+def audit_decisions(sources, pins, calendar, calendar_hash, *, as_of):
+    """Audit fixed daily decisions only. No signal, trade or rate interpolation.
+
+    Require a trusted calendar and independently pinned first-release observations.
+    The most recent published fixing must have arrived strictly before use.
+    """
+    require(calendar_hash == CALENDAR_PIN, "unapproved fixing calendar")
+    counts = panel(sources, pins, calendar, calendar_hash, as_of=as_of)
+    fixings = sources["DGS3MO"]
+    require(all(a[3] < b[3] for a, b in zip(fixings, fixings[1:])),
+            "ambiguous release order")
+    index = -1
+    for t in range(FIRST, END, DAY):
+        while index+1 < len(fixings) and fixings[index+1][3] < t:
+            index += 1
+        require(index >= 0, "unavailable release")
+        _, day, _, published, received = fixings[index]
+        observed = (date.fromisoformat(day)-date(1970, 1, 1)).days*DAY
+        require(observed < t and t-observed <= 7*DAY and published <= received < t,
+                "stale or delayed release")
+        i = (t-START)//DAY
+        for v in VENUES:
+            for p in PRODUCTS:
+                rows = sources[v, p]
+                require(all(rows[j][-1] < t for j in (i-32, i-2)),
+                        "late candle receipt")
+    return counts

@@ -7,6 +7,7 @@ ALLOW = set("""
 .gitignore CONTRIBUTING.md LICENSE README.md SECURITY.md docs/RESEARCH.md
 frozen_probes.py AGENTS.md publication.py research_guard.py tests/test_guard.py
 .github/workflows/offline.yml
+historical.py tests/test_historical.py docs/HISTORICAL.md
 momentum.py calendar_null.py synthetic.py tests/test_momentum.py docs/REPLAY.md
 books.py tests/test_books.py audit_run.py stress.py tests/test_audit.py docs/AUDIT.md
 watch.py depth.py tests/test_watch.py docs/SOAK.md

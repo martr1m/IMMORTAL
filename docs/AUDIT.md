@@ -8,6 +8,6 @@ Recovery uses a committed poll boundary. A single completed fetch within the int
 
 books.analyze handles normalized inputs from fixed BTC/USD request contexts only. No network connections. Validate instrument, market, permissions, timestamps, continuity and completeness separately. All results are ineligible for decisions. The 25 bp bid aggregate is unknown if the last level does not extend below the cutoff. Displayed liquidity may disappear. Fees and transferability remain unverified. No redistribution of vendor data.
 
-The diagnostic simulator now rejects expired exchange levels at decision time in addition to checking receipt freshness. This affects future simulation safety only. Do not rerun or reinterpret archived strategy results.
+Weekly paper decisions accept unchanged levels in a fresh REST response (strict_levels=False). The separate flat monitor retains strict level aging. A hard operator kill freezes all simulated fills including exits. A risk or feed halt blocks entries and permits reductions on valid quotes. A frozen book can retain inventory.
 
 The archive/dec22 directory is a byte-preserved historical snapshot of the eight Python runtime modules of the separate 48-hour Windows rehearsal. It is for source review only. It intentionally retains earlier behavior and is not a supported launcher. Use the root modules for synthetic tests. No databases, logs, market data or decisions are included. The current flat component still has its own strict level-age requirement.

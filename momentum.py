@@ -128,6 +128,11 @@ def bills(fixings):
 
 
 def replay(raw, bp, *, with_controls=False, family=20, legacy_own=False):
+    # Bare OHLCV has no decision clocks. Only the bundled demonstration may run.
+    from synthetic import fixture
+    require(json.dumps(raw, sort_keys=True, allow_nan=False) ==
+            json.dumps(fixture(), sort_keys=True, allow_nan=False),
+            "historical scoring blocked: synthetic fixture only")
     data = {s: normalize(raw[s]) for s in SYMBOLS}
     slots = schedule(data)
     require(len(slots) >= 100, "count blocked before performance")

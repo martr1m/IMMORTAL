@@ -1,0 +1,9 @@
+instrument,venue,multiplier_or_unit,tick_size,tick_value_usd,role,free_data,beginner_note,source
+MES,CME,$5 x S&P 500,0.25,1.25,primary research candidate,Yahoo MES=F continuous proxy only,finest common S&P micro; still leveraged,https://www.cmegroup.com/markets/equities/sp/micro-e-mini-sandp-500/specs
+ES,CME,$50 x S&P 500,0.25,12.50,benchmark mini,Yahoo ES=F continuous proxy only,too coarse for small personal risk,CME ES specs
+MNQ,CME,$2 x Nasdaq-100,0.25,0.50,secondary,Yahoo MNQ=F continuous proxy only,"smaller tick, more violent index",CME micro FAQ
+NQ,CME,$20 x Nasdaq-100,0.25,5.00,benchmark mini,Yahoo NQ=F,coarse and volatile,CME NQ specs
+M2K,CME,$5 x Russell 2000,0.10,0.50,optional,Yahoo RTY=F limited,thinner book,CME micro FAQ
+MGC,COMEX,10 troy oz,0.10,1.00,different asset class,Yahoo GC=F proxy only,not an equity-index substitute,COMEX gold fact card
+SPY,NYSE Arca ETF,1 share,0.01,0.01,labeled proxy / passive benchmark,Yahoo SPY,not ES fills or order flow,Yahoo chart v8
+QQQ,Nasdaq ETF,1 share,0.01,0.01,labeled proxy / passive benchmark,Yahoo QQQ,not NQ fills or order flow,Yahoo chart v8

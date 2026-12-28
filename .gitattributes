@@ -1,1 +1,2 @@
 archive/dec22/*.py -text
+lab/*.py text eol=lf

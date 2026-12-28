@@ -4,6 +4,17 @@ import subprocess
 from pathlib import Path
 
 ALLOW = set("""
+lab/crosscheck.py
+lab/feed.py
+lab/install.py
+lab/run.py
+lab/study.py
+tests/test_forward_crosscheck.py
+tests/test_forward_feed.py
+tests/test_forward_install.py
+tests/test_forward_run.py
+tests/test_forward_study.py
+docs/FORWARD.md
 .gitignore CONTRIBUTING.md LICENSE README.md SECURITY.md docs/RESEARCH.md
 frozen_probes.py AGENTS.md publication.py research_guard.py tests/test_guard.py
 .github/workflows/offline.yml

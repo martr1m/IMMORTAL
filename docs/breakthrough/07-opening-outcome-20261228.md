@@ -1,0 +1,5 @@
+# Exploratory US opening study | 2026-12-28 ET
+
+Disposition: decline advancement. The plan digest is in note 06. A public 2023–25 intraday archive produced 589 complete common dates of 752. Two timing implementations selected the same 174 completed trades. Simulated cumulative return was -4.58% after assumed costs, -0.82% without costs and -8.21% under doubled costs. A rolling short Treasury yield proxy returned +15.64%. The strategy strictly beat 1,641 of 5,000 random schedules matched by name and time, a diagnostic rather than formal control population. 
+
+The complete-day filter used later availability and omitted 37 dates with detectable morning triggers. That limits interpretation. This cannot establish real execution quality, institutional order flow or a news effect. No formal attempt, product change or deployment. Private packet verified from clean extraction.

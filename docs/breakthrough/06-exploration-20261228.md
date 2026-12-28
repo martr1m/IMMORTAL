@@ -1,0 +1,5 @@
+# Exploratory opening research | December 28 ET
+
+Public US intraday data only. A recent source failed completeness checks. An older public archive covering calendar years 2023 through 2025 is the intended exploratory sample. This is a test of opening participation using unleveraged equity and index ETF proxies. It cannot observe signed institutional order flow, individual order cancellations or verified news catalysts. No futures execution, formal registration, production change or reuse of this sample for qualification.
+
+The exploratory plan digest before longer-sample signal counts and returns is SHA256 7e253a759d7fdd7780d2e74560582c728d69a8b90b050a16e50cb2c94fd1cb67. Require at least 100 distinct completed positions before reporting outcomes. No parameter search. Use date-matched Treasury yield proxy alongside the planning assumption. Treat an incomplete calendar as a material limitation.

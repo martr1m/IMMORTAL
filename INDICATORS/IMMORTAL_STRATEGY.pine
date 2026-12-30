@@ -1,0 +1,38 @@
+//@version=6
+strategy("IMMORTAL STRATEGY (research, not qualified)", overlay=true, pyramiding=0, process_orders_on_close=false, calc_on_every_tick=false)
+
+// Implements frozen E07 last-hour momentum for chart study only.
+// Exploratory result: rejected after costs on SPY 1h proxy. Do not trade this.
+// Fill model: signal on confirmed close, order processed on next bar by default.
+
+tz = "America/New_York"
+rth = "0930-1600"
+inRTH = not na(time(timeframe.period, rth, tz))
+newSession = inRTH and not inRTH[1]
+
+var float firstOpen = na
+var float firstClose = na
+var bool signaled = false
+
+if newSession
+    firstOpen := open
+    firstClose := close
+    signaled := false
+
+firstHourDone = inRTH and not na(firstOpen) and (hour(time, tz) > 10 or (hour(time, tz) == 10 and minute(time, tz) >= 30))
+lastHour = inRTH and hour(time, tz) == 15 and minute(time, tz) >= 0
+flatten = hour(time, tz) == 15 and minute(time, tz) >= 55
+
+side = firstClose >= firstOpen ? 1 : -1
+
+if lastHour and not signaled and barstate.isconfirmed and strategy.position_size == 0
+    if side > 0
+        strategy.entry("L", strategy.long)
+    else
+        strategy.entry("S", strategy.short)
+    signaled := true
+
+if flatten and strategy.position_size != 0
+    strategy.close_all(comment="session flatten")
+
+plotshape(lastHour and not signaled[1] and barstate.isconfirmed, "E07 signal", shape.circle, location.belowbar, color.yellow, size=size.tiny)

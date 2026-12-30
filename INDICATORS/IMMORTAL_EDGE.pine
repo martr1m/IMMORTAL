@@ -1,0 +1,72 @@
+//@version=6
+indicator("IMMORTAL EDGE", overlay=true, max_labels_count=50)
+
+// Visual research overlay only. Not a profitability claim.
+// Confirmed bars only. No lookahead. No negative offsets.
+
+tz = "America/New_York"
+rth = "0930-1600"
+inRTH = not na(time(timeframe.period, rth, tz))
+
+orMinutes = input.int(15, "Opening range minutes", minval=5)
+ibMinutes = input.int(60, "Initial balance minutes", minval=15)
+
+newSession = inRTH and not inRTH[1]
+var float orHigh = na
+var float orLow = na
+var float ibHigh = na
+var float ibLow = na
+var float sessPV = 0.0
+var float sessVV = 0.0
+var float pdh = na
+var float pdl = na
+var float onHigh = na
+var float onLow = na
+var int sessStart = na
+
+if newSession
+    pdh := high[1]
+    pdl := low[1]
+    orHigh := high
+    orLow := low
+    ibHigh := high
+    ibLow := low
+    sessPV := hl2 * volume
+    sessVV := volume
+    sessStart := time
+else if inRTH
+    sessPV += hl2 * volume
+    sessVV += volume
+    if time < sessStart + orMinutes * 60 * 1000
+        orHigh := math.max(orHigh, high)
+        orLow := math.min(orLow, low)
+    if time < sessStart + ibMinutes * 60 * 1000
+        ibHigh := math.max(ibHigh, high)
+        ibLow := math.min(ibLow, low)
+
+if not inRTH
+    onHigh := na(onHigh) ? high : math.max(onHigh, high)
+    onLow := na(onLow) ? low : math.min(onLow, low)
+if newSession
+    onHigh := na
+    onLow := na
+
+vwap = sessVV > 0 ? sessPV / sessVV : na
+
+plot(inRTH ? vwap : na, "Session VWAP", color=color.new(color.red, 0), linewidth=2)
+plot(inRTH ? orHigh : na, "OR High", color=color.new(color.white, 20))
+plot(inRTH ? orLow : na, "OR Low", color=color.new(color.white, 20))
+plot(inRTH ? ibHigh : na, "IB High", color=color.new(color.orange, 20))
+plot(inRTH ? ibLow : na, "IB Low", color=color.new(color.orange, 20))
+plot(pdh, "Prior RTH High", color=color.new(color.gray, 0), style=plot.style_stepline)
+plot(pdl, "Prior RTH Low", color=color.new(color.gray, 0), style=plot.style_stepline)
+
+// Confirmed close break of opening range. Signal is known only after bar close.
+orReady = inRTH and time >= sessStart + orMinutes * 60 * 1000
+longBreak = orReady and barstate.isconfirmed and close > orHigh and close[1] <= orHigh
+shortBreak = orReady and barstate.isconfirmed and close < orLow and close[1] >= orLow
+plotshape(longBreak, "OR break up", shape.triangleup, location.belowbar, color.lime, size=size.tiny)
+plotshape(shortBreak, "OR break down", shape.triangledown, location.abovebar, color.red, size=size.tiny)
+
+alertcondition(longBreak, "IMMORTAL OR break up", "Confirmed OR break up. Visual/alert only. Not an order.")
+alertcondition(shortBreak, "IMMORTAL OR break down", "Confirmed OR break down. Visual/alert only. Not an order.")

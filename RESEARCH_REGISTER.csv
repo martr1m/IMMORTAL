@@ -1,0 +1,31 @@
+id,stage,mechanism,status,n,notes
+H01,formal historical,crypto breakout,formal failure preserved,66,do not retune
+H02,formal historical,vol-adjusted mean reversion,formal failure preserved,7,insufficient observations
+H03,formal,unregistered,preserved unregistered,,not spent
+H04,formal,reserved,reserved,,
+H05,formal,reserved,reserved,,
+E01_failed_orb_SPY5m_dev,exploratory,E01_failed_orb_SPY5m_dev,insufficient_n,39,not a formal attempt
+E02_orb_continuation_SPY5m_dev,exploratory,E02_orb_continuation_SPY5m_dev,insufficient_n,45,not a formal attempt
+E03_ib_failure_SPY5m_dev,exploratory,E03_ib_failure_SPY5m_dev,insufficient_n,37,not a formal attempt
+E04_gap_fade_SPY5m_dev,exploratory,E04_gap_fade_SPY5m_dev,insufficient_n,38,not a formal attempt
+E05_gap_continuation_SPY5m_dev,exploratory,E05_gap_continuation_SPY5m_dev,insufficient_n,38,not a formal attempt
+E06_vwap_fade_SPY5m_dev,exploratory,E06_vwap_fade_SPY5m_dev,insufficient_n,43,not a formal attempt
+E08_prior_day_break_SPY5m_dev,exploratory,E08_prior_day_break_SPY5m_dev,insufficient_n,38,not a formal attempt
+E01_failed_orb_ES5m_dev,exploratory,E01_failed_orb_ES5m_dev,insufficient_n,31,not a formal attempt
+E02_orb_continuation_ES5m_dev,exploratory,E02_orb_continuation_ES5m_dev,insufficient_n,36,not a formal attempt
+E03_ib_failure_ES5m_dev,exploratory,E03_ib_failure_ES5m_dev,insufficient_n,29,not a formal attempt
+E04_gap_fade_ES5m_dev,exploratory,E04_gap_fade_ES5m_dev,insufficient_n,32,not a formal attempt
+E05_gap_continuation_ES5m_dev,exploratory,E05_gap_continuation_ES5m_dev,insufficient_n,32,not a formal attempt
+E06_vwap_fade_ES5m_dev,exploratory,E06_vwap_fade_ES5m_dev,insufficient_n,36,not a formal attempt
+E08_prior_day_break_ES5m_dev,exploratory,E08_prior_day_break_ES5m_dev,insufficient_n,28,not a formal attempt
+E07_last_hour_momentum_SPY1h_dev,exploratory,E07_last_hour_momentum_SPY1h_dev,reject,575,not a formal attempt
+E09_tsmom_SPY_daily,exploratory,E09_tsmom_SPY_daily,reject_overnight_prop_incompatible_and_proxy_only,6532,not a formal attempt
+E10_cross_index_QQQ_to_SPY_5m,exploratory,E10_cross_index_QQQ_to_SPY_5m,insufficient_n,54,not a formal attempt
+SKIP11,literature/feasibility,opening auction imbalance,not tested: data or prop constraint,,OHLC cannot fabricate order flow
+SKIP12,literature/feasibility,liquidity sweep absorption,not tested: data or prop constraint,,OHLC cannot fabricate order flow
+SKIP13,literature/feasibility,passive replenishment,not tested: data or prop constraint,,OHLC cannot fabricate order flow
+SKIP14,literature/feasibility,order-flow exhaustion,not tested: data or prop constraint,,OHLC cannot fabricate order flow
+SKIP15,literature/feasibility,news direction,not tested: data or prop constraint,,OHLC cannot fabricate order flow
+SKIP16,literature/feasibility,earnings repricing,not tested: data or prop constraint,,OHLC cannot fabricate order flow
+SKIP17,literature/feasibility,breadth divergence,not tested: data or prop constraint,,OHLC cannot fabricate order flow
+SKIP18,literature/feasibility,closing auction,not tested: data or prop constraint,,OHLC cannot fabricate order flow

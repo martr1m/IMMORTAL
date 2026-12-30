@@ -1,0 +1,8 @@
+firm,plan,eval_fee,activation,profit_target_50k,max_loss_50k,drawdown,consistency,payout_split,price_status,source
+Topstep,50K Combine Standard,$49/month,$149,$3000,$2000,"EOD trail, intraday check, lock at start",best day <55% of target else target rises,90/10,official,https://help.topstep.com/en/articles/14289835-topstep-pricing-and-payment-questions
+Topstep,50K Combine No Activation,$95/month,$0,$3000,$2000,same,same,90/10,official,same
+Lucid,LucidFlex 50K,one-time; exact checkout price not on static official page,$0,$3000,$2000,"EOD trail, lock $50,100",40% eval (50% add-on),90/10,rules official; price unverified,https://support.lucidtrading.com/en/articles/12945790-lucidflex-evaluation-account
+MyFundedFutures,Rapid 50K,list/promo on official plan pages; confirm checkout,$0,see plan,$2000 class,eval EOD; Rapid funded often intraday,plan-specific,plan-specific,partial official,help.myfundedfutures.com
+Take Profit Trader,50K Test,monthly; confirm checkout,$130 unless waived,$3000 class,$2000 class,plan-specific,often 50%,80/20 or 90/10 by stage,partial,takeprofittrader.com
+Tradeify,Select 50K,one-time; confirm checkout,$0,$3000 class,$2000 class,EOD trail,Select eval 40%,90/10,partial official help,https://help.tradeify.co/en/articles/12268167-essential-trading-rules-overview
+Apex,50K eval,checkout selector,PA fee at checkout,$3000 class,$2000 class,EOD or intraday choice,none in eval; 50% on PA payouts,100% advertised on PA,partial,apex official help; confirm live
